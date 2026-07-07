@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">bonk</string>
+    <string name="accessibility_service_description">Detects high-frequency scrolling in selected apps and makes the feed harder to keep using.</string>
+</resources>

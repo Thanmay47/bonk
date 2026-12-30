@@ -4,3 +4,8 @@ local.properties
 *.iml
 /.idea/
 /app/build/
+.DS_Store
+
+# The key that signs releases, and the APKs it signed
+/keystore/
+/dist/

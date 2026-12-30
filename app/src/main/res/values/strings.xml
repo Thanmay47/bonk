@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">bonk</string>
-    <string name="accessibility_service_description">Detects high-frequency scrolling in selected apps and makes the feed harder to keep using.</string>
+    <string name="accessibility_service_summary">Notices fast scrolling and short videos in the apps you pick</string>
+    <string name="accessibility_service_description">bonk uses this to see when you scroll fast or open short videos in the apps you chose, and to step in by dimming the feed, asking a question, pausing or closing the app. It checks which app is open, the web address in supported browsers, and whether a Reels or Shorts player is on screen. It does not save what you read or type in other apps. What it learns stays on this phone. bonk only goes online to show Instagram or YouTube when you open them in it.</string>
+    <string name="widget_today">Time today</string>
+    <string name="widget_today_description">Time in your watched apps, with more detail as you make it bigger</string>
+    <string name="widget_question">Check-in</string>
+    <string name="widget_question_description">Shows bonk\'s questions so you can answer from the home screen</string>
+    <string name="widget_board">bonk board</string>
+    <string name="widget_board_description">Time, check-ins and what bonk plans to do, in one place</string>
+    <string name="widget_awake">Awake switch</string>
+    <string name="widget_awake_description">Tells bonk when your day starts and ends</string>
 </resources>

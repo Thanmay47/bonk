@@ -1,0 +1,3 @@
+# bonk's own code. Compiling it ahead of time keeps the first few days after an install smooth.
+Lcom/bonk/**;
+HSPLcom/bonk/**;->**(**)**

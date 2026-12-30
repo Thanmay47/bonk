@@ -1,0 +1,57 @@
+{
+  "_help": [
+    "What bonk takes out of each site. Edit this file when a site changes; filter.js shouldn't need to change.",
+    "ads always applies. shortsInFeeds applies when Reels or Shorts are set to Decide or Block, shortsEverywhere only for Block.",
+    "clear: parts of the site's data to delete wherever they appear.",
+    "drop: a list item made of one of these goes, along with a shelf that has nothing else in it.",
+    "dropWhen: a list item goes when it has something at this path. Add ' ~ pattern' to look at the value too.",
+    "wrappers: names that only hold other things, so they go when what they hold goes.",
+    "globals: data the page sets in a script without parsing it.",
+    "hide: CSS selectors, as a second line of defense. leave: addresses to turn away from.",
+    "Use names from the site's data or markup, never words on screen, because those are translated.",
+    "Names were read from the live signed-out sites and their public scripts on 2026-12-29. No filter list was copied."
+  ],
+  "youtube": {
+    "globals": ["ytInitialData", "ytInitialPlayerResponse"],
+    "wrappers": [
+      "content", "contents", "items", "richItemRenderer", "richSectionRenderer", "richShelfRenderer",
+      "itemSectionRenderer", "shelfRenderer", "gridShelfViewModel"
+    ],
+    "ads": {
+      "clear": ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams"],
+      "drop": ["adSlotRenderer", "promotedVideoRenderer", "companionSlotRenderer", "adsEngagementPanelRenderer"],
+      "hide": ["ad-slot-renderer", "ytm-promoted-video-renderer", "ytm-companion-slot", "a[href^='intent:']"]
+    },
+    "shortsInFeeds": {
+      "drop": ["reelShelfRenderer"],
+      "dropWhen": [
+        "gridShelfViewModel.contents.0.shortsLockupViewModel",
+        "richShelfRenderer.contents.0.richItemRenderer.content.shortsLockupViewModel",
+        "pivotBarItemRenderer.pivotIdentifier ~ ^FEshorts$"
+      ],
+      "hide": ["ytm-reel-shelf-renderer", "ytm-pivot-bar-item-renderer:has(.pivot-shorts)"]
+    },
+    "shortsEverywhere": {
+      "drop": ["shortsLockupViewModel"],
+      "dropWhen": [
+        "videoWithContextRenderer.navigationEndpoint.reelWatchEndpoint",
+        "tabRenderer.endpoint.commandMetadata.webCommandMetadata.url ~ /shorts$"
+      ],
+      "hide": ["ytm-shorts-lockup-view-model", "a[href^='/shorts/']"],
+      "leave": ["^/shorts(/|$)"]
+    }
+  },
+  "instagram": {
+    "ads": {
+      "dropWhen": ["node.ad", "node.ad4ad_in_webfeed"],
+      "hide": ["a[href^='intent:']"]
+    },
+    "shortsInFeeds": {
+      "hide": ["a[href='/reels/']", "div:has(> a[href='/reels/']):not(:has(a:not([href='/reels/'])))"]
+    },
+    "shortsEverywhere": {
+      "hide": ["a[href*='/reel/']", "a[href^='/reels/']", "a[href$='/reels/']"],
+      "leave": ["^/reels?(/|$)", "^/[^/]+/reels?(/|$)"]
+    }
+  }
+}

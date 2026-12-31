@@ -54,19 +54,20 @@ Set YouTube Shorts and Instagram Reels separately:
 
 - **Allow** leaves them alone.
 - **Decide** lets bonk judge the moment.
-- **Block** sends you back every time you open one.
+- **Block** sends you back when it recognizes the short-video player.
 
-### Open Instagram and YouTube without ads
+### Filter the installed Instagram and YouTube apps
 
-<img src="docs/images/open-without-ads.webp" width="260" align="right" alt="The Today screen lists time per app, then a section called Open without ads with Instagram and YouTube.">
+Open **Settings → Short videos**. Keep **Step in** on and include the apps under **Watched apps**. You can then use Instagram and YouTube as usual, with your existing accounts.
 
-bonk can open instagram.com and youtube.com in its own web view, with ads taken out. With Decide, Shorts and Reels leave your feeds too. With Block, they're removed everywhere bonk can find them.
+- Set **YouTube Shorts** or **Instagram Reels** to **Block** to disable the detected tab, cover recognized feed cards, and close the full-screen player if you reach it through a link or a card.
+- Turn on **Hide sponsored YouTube cards** to cover labeled ads in Home, search and below videos. It also presses YouTube's **Skip ad** button when available. **Hide sponsored Instagram posts (beta)** looks for labeled ads in the native feed. Each switch is optional.
 
-Time there still counts toward your total, and bonk still steps in.
+bonk uses Android Accessibility to read visible labels and identify the affected controls. Covered cards keep their space in the feed, so you can scroll past them. Changes to the apps' layouts, languages, or ad formats can affect what bonk recognizes.
 
-On YouTube, this removed ads from Home, search and videos in testing. On Instagram it's [unproven](#what-has-been-tested).
+### Open filtered websites
 
-What gets removed is a plain list in [`rules.json`](app/src/main/assets/web/rules.json), so a site change is usually a small edit.
+The optional **Filtered websites** section on Today opens instagram.com or youtube.com inside bonk. These pages use separate [web rules](app/src/main/assets/web/rules.json), including for Shorts and Reels. Time there still counts and bonk can step in.
 
 ### Ask you questions through the day
 
@@ -117,8 +118,7 @@ Export everything as JSON or your answers as CSV, or delete your history, from S
 
 ## What it can't do
 
-- **Remove ads inside the real Instagram and YouTube apps.** Android doesn't let one app edit another. Ads only go away in bonk's own web view.
-- **Remove every ad.** Ads in Instagram Stories have no rule yet, and any site change can break the ones that exist.
+- **Filter every ad.** Native filtering covers recognized feed cards after the apps draw them. Instagram Stories, unskippable YouTube ads and sponsorships spoken in a video are outside its coverage.
 - **Promise you can sign in to YouTube in the web view.** Google may refuse sign-ins inside other apps. Searching and watching work without an account.
 - **Always spot Shorts and Reels.** It finds the players by names inside those apps, which can change in any update. If they do, bonk falls back to watching for fast scrolling, and Block stops working until it's fixed.
 - **Block Shorts or Reels in a browser.** In Chrome, Firefox, Edge, Brave and Opera, it recognizes the Instagram, TikTok and YouTube sites and watches for fast scrolling. That time isn't added to your screen time.
@@ -127,7 +127,7 @@ Export everything as JSON or your answers as CSV, or delete your history, from S
 - **Sync, back up or move to a new phone.** Your history stays on one phone. You can export it, but you can't import it.
 - **Run on iPhone.** It depends on Android features that iOS doesn't offer apps.
 
-**A bug to know about:** adding several widgets in a row from bonk's settings can crash the Pixel Launcher on Android 17, and those widgets don't get placed. Go to your home screen after adding each one.
+**Add widgets from your launcher.** Touch and hold an empty spot on your home screen, choose **Widgets**, then find **bonk** and place the widget you want. In bonk, **Settings → Widgets → Go to home screen** takes you there.
 
 ## What has been tested
 
@@ -135,12 +135,13 @@ Checked on emulators running Android 15 and 17. bonk is built to run on Android 
 
 | | Status |
 |---|---|
-| Step-ins and blocking Shorts in the YouTube app | Works |
-| YouTube without ads, signed out | Works on Home, search and videos |
-| All four looks and widgets | Work, apart from the bug above |
-| Step-ins and Reels blocking in the Instagram app | Not tested |
+| Step-ins and blocking Shorts in the YouTube app | Checked on the Pixel 10 emulator |
+| Sponsored cards in the YouTube app | Checked on Home, in search and below videos on the Pixel 10 emulator |
+| YouTube filtering in the web view, signed out | Checked on Home, search and videos |
+| All four looks and widgets | Work |
+| Reels and sponsored posts in the Instagram app | Beta. Checked against a test feed. Needs verification in a signed-in Instagram feed |
 | Step-ins in the TikTok app | Not tested |
-| Removing Instagram's sponsored posts | Only tested on made-up data, because the feed needs an account |
+| Instagram sponsored-post filtering in the web view | Tested with sample data |
 | Watching sites in Chrome and other browsers | Not tested |
 | Android 8 to 14 | Not tested |
 
@@ -191,7 +192,7 @@ It also needs the SDK command-line tools, and a `local.properties` file with a l
 
 Accessibility access is powerful, so here is exactly what bonk does with it.
 
-- **It looks at** which app is open, how fast you scroll, the web address in supported browsers, and whether a Shorts or Reels player is on screen.
+- **It looks at** which app is open, how fast you scroll, the web address in supported browsers, and the visible accessibility labels and view IDs used to recognize short videos and sponsored cards.
 - **It saves** when you used watched apps, when and why it stepped in, and your answers to its questions. It doesn't save what you read or type in other apps.
 - **It keeps all of that on your phone.** There's no account, no analytics and no bonk server.
 - **It goes online only for the web view.** That can reach only the sites and file hosts listed in [`Site.kt`](app/src/main/kotlin/com/bonk/web/Site.kt), plus Google's sign-in page if you choose it. Instagram and YouTube still see what you do on their sites, as they would in a browser.

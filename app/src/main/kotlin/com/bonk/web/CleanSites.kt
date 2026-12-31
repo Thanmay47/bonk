@@ -15,7 +15,7 @@ import com.bonk.ui.Section
 @Composable
 fun CleanSites(settings: Settings) {
     val context = LocalContext.current
-    Section("Open without ads", "Time here still counts.") {
+    Section("Filtered websites", "These open inside bonk. Time here still counts.") {
         Site.entries.forEachIndexed { index, site ->
             val shorts = if (site == Site.YOUTUBE) "Shorts" else "Reels"
             GroupRow(
@@ -24,9 +24,9 @@ fun CleanSites(settings: Settings) {
                 leading = { AppIcon(site.app) },
                 title = context.bonk.apps.label(site.app),
                 detail = when (Filter.rule(site, settings)) {
-                    ShortVideoRule.ALLOW -> "No sponsored posts"
-                    ShortVideoRule.DECIDE -> "No sponsored posts, no $shorts in your feed"
-                    ShortVideoRule.BLOCK -> "No sponsored posts, no $shorts"
+                    ShortVideoRule.ALLOW -> "Filters recognized sponsored posts"
+                    ShortVideoRule.DECIDE -> "Filters recognized sponsored posts and $shorts in feeds"
+                    ShortVideoRule.BLOCK -> "Filters recognized sponsored posts and $shorts"
                 },
                 trailing = { Glyph(R.drawable.ic_chevron_right, null) },
             )

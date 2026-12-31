@@ -59,6 +59,9 @@ class BonkAccessibilityService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val work = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val looking = Dispatchers.Default.limitedParallelism(1)
+    private val nativeFeed by lazy {
+        NativeFeedIntervention(this, main, scope, Dispatchers.Default.limitedParallelism(1))
+    }
 
     private var deciding = false
     private var lastDecisionAt = 0L
@@ -67,6 +70,8 @@ class BonkAccessibilityService : AccessibilityService() {
     private var lastBrowserCheckAt = 0L
     private var lastPlayerCheckAt = 0L
     private var checkingPlayer = false
+    private var playerCheckPending = false
+    private var windowRevision = 0
     private var lastScrollAt = 0L
     private var playerOpen = false
     private var inWebView = false
@@ -77,6 +82,7 @@ class BonkAccessibilityService : AccessibilityService() {
     private val timeUp = Runnable { onTimeUp() }
     private val endSession = Runnable { tracker.endIfGone(System.currentTimeMillis())?.let(::onSessionEnded) }
     private val stopDimming = Runnable { dim.hide() }
+    private val playerRecheck = Runnable { tracker.current?.app?.let(::checkForShortVideo) }
 
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = onForeground(null)
@@ -92,14 +98,30 @@ class BonkAccessibilityService : AccessibilityService() {
         val packageName = event?.packageName?.toString() ?: return
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                if (isPassing(packageName, event.className?.toString())) return
+                if (isPassing(packageName, event.className?.toString())) {
+                    if (packageName != this.packageName) {
+                        windowRevision++
+                        nativeFeed.clear()
+                    }
+                    return
+                }
+                windowRevision++
+                nativeFeed.clear()
                 val target = resolve(packageName)
                 if (target != null && !tracker.inApp && !isInFront(packageName)) return
                 onForeground(target)
                 checkForShortVideo(packageName, force = true)
+                checkNativeFeed(packageName)
             }
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> checkForShortVideo(packageName)
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> onScrolled(packageName)
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                checkForShortVideo(packageName)
+                checkNativeFeed(packageName)
+            }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                onScrolled(packageName)
+                checkForShortVideo(packageName)
+                checkNativeFeed(packageName, scrolled = true)
+            }
         }
     }
 
@@ -226,19 +248,42 @@ class BonkAccessibilityService : AccessibilityService() {
         if (TargetResolver.isBrowser(packageName)) onForeground(null)
     }
 
-    private fun checkForShortVideo(packageName: String, force: Boolean = false) {
-        if (!ShortVideoDetector.covers(packageName) || tracker.current?.app != packageName || !tracker.inApp) return
-        val now = System.currentTimeMillis()
-        if (!force) {
-            // Shorts and Reels open with a tap, so a feed that is still moving can wait.
-            val gap = if (!playerOpen && now - lastScrollAt < STILL_MS) PLAYER_CHECK_SCROLLING_MS else PLAYER_CHECK_MS
-            if (checkingPlayer || now - lastPlayerCheckAt < gap) return
+    private fun checkNativeFeed(packageName: String, scrolled: Boolean = false) {
+        if (!inWebView && tracker.inApp && tracker.current?.app == packageName) {
+            nativeFeed.changed(packageName, scrolled)
         }
+    }
+
+    private fun checkForShortVideo(packageName: String, force: Boolean = false) {
+        if (!ShortVideoDetector.covers(packageName) || tracker.current?.app != packageName || !tracker.inApp || inWebView) return
         val rule = if (packageName == Apps.YOUTUBE) app.prefs.now.shorts else app.prefs.now.reels
         if (rule == ShortVideoRule.ALLOW || !app.prefs.now.stepInOn) return
+        if (checkingPlayer) {
+            playerCheckPending = true
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (!force) {
+            val gap = when {
+                rule == ShortVideoRule.BLOCK -> BLOCK_PLAYER_CHECK_MS
+                !playerOpen && now - lastScrollAt < STILL_MS -> PLAYER_CHECK_SCROLLING_MS
+                else -> PLAYER_CHECK_MS
+            }
+            val delay = lastPlayerCheckAt + gap - now
+            if (delay > 0) {
+                if (rule == ShortVideoRule.BLOCK) {
+                    main.removeCallbacks(playerRecheck)
+                    main.postDelayed(playerRecheck, delay)
+                }
+                return
+            }
+        }
 
+        main.removeCallbacks(playerRecheck)
         lastPlayerCheckAt = now
         checkingPlayer = true
+        playerCheckPending = false
+        val revision = windowRevision
         scope.launch(looking) {
             val open = runCatching {
                 rootInActiveWindow?.takeIf { it.packageName == packageName }
@@ -246,7 +291,13 @@ class BonkAccessibilityService : AccessibilityService() {
             }.getOrNull()
             withContext(Dispatchers.Main) {
                 checkingPlayer = false
-                if (open != null && tracker.inApp && tracker.current?.app == packageName) onPlayerChecked(packageName, rule, open)
+                if (open != null && revision == windowRevision && tracker.inApp && tracker.current?.app == packageName) {
+                    onPlayerChecked(packageName, rule, open)
+                }
+                if (playerCheckPending) {
+                    playerCheckPending = false
+                    tracker.current?.app?.let(::checkForShortVideo)
+                }
             }
         }
     }
@@ -259,14 +310,20 @@ class BonkAccessibilityService : AccessibilityService() {
             ShortVideoRule.BLOCK -> {
                 // It's about to close. Scrolling in whatever comes next isn't a short video.
                 playerOpen = false
-                goBack(System.currentTimeMillis(), packageName)
+                val now = System.currentTimeMillis()
+                val remaining = lastBackAt + BACK_COOLDOWN_MS - now
+                if (remaining > 0) {
+                    main.removeCallbacks(playerRecheck)
+                    main.postDelayed(playerRecheck, remaining)
+                } else {
+                    goBack(now, packageName)
+                }
             }
             else -> if (!wasOpen) consider(Trigger.SHORT_VIDEO)
         }
     }
 
     private fun goBack(now: Long, packageName: String) {
-        if (now - lastBackAt < 700) return
         backsInARow = if (now - lastBackAt < 5_000) backsInARow + 1 else 1
         lastBackAt = now
         // Back can lead straight into another short, so don't fight it forever.
@@ -410,6 +467,10 @@ class BonkAccessibilityService : AccessibilityService() {
     }
 
     private fun clearScreen() {
+        windowRevision++
+        main.removeCallbacks(playerRecheck)
+        playerCheckPending = false
+        nativeFeed.clear()
         pushBackUntil = 0
         main.removeCallbacks(stopDimming)
         dim.hide()
@@ -461,6 +522,8 @@ class BonkAccessibilityService : AccessibilityService() {
         const val GRACE_MS = 30_000L
         const val BROWSER_CHECK_MS = 5_000L
         const val PLAYER_CHECK_MS = 500L
+        const val BLOCK_PLAYER_CHECK_MS = 300L
+        const val BACK_COOLDOWN_MS = 700L
         const val PLAYER_CHECK_SCROLLING_MS = 1_500L
         const val STILL_MS = 400L
         const val PUSH_EVERY_MS = 1_500L

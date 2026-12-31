@@ -76,9 +76,7 @@ object Widgets {
         @param:StringRes val description: Int,
         val widget: GlanceAppWidget,
         val receiver: Class<out GlanceAppWidgetReceiver>,
-    ) {
-        suspend fun pin(context: Context) = GlanceAppWidgetManager(context).requestPinGlanceAppWidget(receiver)
-    }
+    )
 
     val all: List<Entry> = listOf(
         Entry(R.string.widget_today, R.string.widget_today_description, TodayWidget(), TodayWidgetReceiver::class.java),

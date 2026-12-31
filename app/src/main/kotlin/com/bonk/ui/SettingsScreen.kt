@@ -1,6 +1,6 @@
 package com.bonk.ui
 
-import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.net.Uri
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -42,8 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -65,7 +63,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(settings: Settings, access: Access, list: LazyListState, onMenu: () -> Unit) {
-    val app = LocalContext.current.bonk
+    val context = LocalContext.current
+    val app = context.bonk
     var pickingApps by remember { mutableStateOf(false) }
 
     fun change(reschedule: Boolean = false, block: (Settings) -> Settings) {
@@ -107,15 +106,29 @@ fun SettingsScreen(settings: Settings, access: Access, list: LazyListState, onMe
             }
         }
         block {
-            Section(SettingsPart.SHORT_VIDEOS.title, "Block sends you back every time. Decide lets bonk judge the moment.") {
-                Panel(index = 0, count = 2) {
+            Section(SettingsPart.SHORT_VIDEOS.title, "In the installed apps, Block hides recognized short videos and closes their player. Decide lets bonk judge the moment.") {
+                Panel(index = 0, count = 4) {
                     Text("Instagram Reels", style = MaterialTheme.typography.titleMedium)
                     Choices(ShortVideoRule.entries, settings.reels, { it.label }) { rule -> change { it.copy(reels = rule) } }
                 }
-                Panel(index = 1, count = 2) {
+                Panel(index = 1, count = 4) {
                     Text("YouTube Shorts", style = MaterialTheme.typography.titleMedium)
                     Choices(ShortVideoRule.entries, settings.shorts, { it.label }) { rule -> change { it.copy(shorts = rule) } }
                 }
+                GroupRow(
+                    2, 4, title = "Hide sponsored Instagram posts (beta)",
+                    detail = "Covers recognized ads in the installed app's feed",
+                    checked = settings.instagramSponsored,
+                    onChecked = { on -> change { it.copy(instagramSponsored = on) } },
+                    trailing = { Switch(settings.instagramSponsored, null) },
+                )
+                GroupRow(
+                    3, 4, title = "Hide sponsored YouTube cards",
+                    detail = "Covers recognized cards and uses Skip ad when available",
+                    checked = settings.youtubeSponsored,
+                    onChecked = { on -> change { it.copy(youtubeSponsored = on) } },
+                    trailing = { Switch(settings.youtubeSponsored, null) },
+                )
             }
         }
         block {
@@ -141,19 +154,14 @@ fun SettingsScreen(settings: Settings, access: Access, list: LazyListState, onMe
             }
         }
         block {
-            val canPin = remember { AppWidgetManager.getInstance(app).isRequestPinAppWidgetSupported }
-            Section(SettingsPart.WIDGETS.title, "Resize them on your home screen. Bigger ones show more.") {
+            Section(SettingsPart.WIDGETS.title, "On your home screen, touch and hold an empty spot, then choose Widgets and find bonk.") {
+                FilledTonalButton(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text("Go to home screen") }
                 Widgets.all.forEachIndexed { index, widget ->
                     GroupRow(
                         index, Widgets.all.size, title = stringResource(widget.name), detail = stringResource(widget.description),
-                        trailing = {
-                            if (canPin) {
-                                val name = stringResource(widget.name)
-                                FilledTonalButton(onClick = { app.scope.launch { widget.pin(app) } }, shapes = ButtonDefaults.shapes()) {
-                                    Text("Add", Modifier.clearAndSetSemantics { contentDescription = "Add $name" })
-                                }
-                            }
-                        },
                     )
                 }
             }

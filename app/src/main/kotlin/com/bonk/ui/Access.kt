@@ -86,7 +86,7 @@ fun AccessRows(access: Access) {
             title = { Text("What bonk can see") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Accessibility access lets bonk see which app is open, how fast you scroll, the web address in supported browsers, and whether a Reels or Shorts player is on screen. It uses that to dim the feed, ask a question, pause or close the app.")
+                    Text("Accessibility access lets bonk see which app is open, how fast you scroll, and the web address in supported browsers. It also lets bonk recognize short videos and sponsored cards in Instagram and YouTube, cover them, and close the short-video player when you choose Block.")
                     Text("bonk doesn't save what you read or type in other apps. It only goes online to show Instagram or YouTube when you open them here, and never sends what it knows about you.")
                     if (Build.VERSION.SDK_INT >= 33) {
                         Text(

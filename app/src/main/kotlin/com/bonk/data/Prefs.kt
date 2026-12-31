@@ -30,6 +30,8 @@ data class Settings(
     val watched: Set<String> = Apps.DEFAULT_WATCHED,
     val reels: ShortVideoRule = ShortVideoRule.DECIDE,
     val shorts: ShortVideoRule = ShortVideoRule.DECIDE,
+    val instagramSponsored: Boolean = false,
+    val youtubeSponsored: Boolean = false,
     val promptsPerDay: Int = 4,
     val wakeMinute: Int = 8 * 60,
     val sleepMinute: Int = 23 * 60,
@@ -68,6 +70,8 @@ class Prefs(private val context: Context) {
             putStringSet("watched", next.watched)
             putString("reels", next.reels.name)
             putString("shorts", next.shorts.name)
+            putBoolean("instagramSponsored", next.instagramSponsored)
+            putBoolean("youtubeSponsored", next.youtubeSponsored)
             putInt("promptsPerDay", next.promptsPerDay)
             putInt("wakeMinute", next.wakeMinute)
             putInt("sleepMinute", next.sleepMinute)
@@ -98,6 +102,8 @@ class Prefs(private val context: Context) {
             watched = store.getStringSet("watched", null)?.toSet() ?: base.watched,
             reels = enumOr(store.getString("reels", null), base.reels),
             shorts = enumOr(store.getString("shorts", null), base.shorts),
+            instagramSponsored = store.getBoolean("instagramSponsored", base.instagramSponsored),
+            youtubeSponsored = store.getBoolean("youtubeSponsored", base.youtubeSponsored),
             promptsPerDay = store.getInt("promptsPerDay", base.promptsPerDay),
             wakeMinute = store.getInt("wakeMinute", base.wakeMinute),
             sleepMinute = store.getInt("sleepMinute", base.sleepMinute),

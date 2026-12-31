@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">bonk</string>
     <string name="accessibility_service_summary">Notices fast scrolling and short videos in the apps you pick</string>
-    <string name="accessibility_service_description">bonk uses this to see when you scroll fast or open short videos in the apps you chose, and to step in by dimming the feed, asking a question, pausing or closing the app. It checks which app is open, the web address in supported browsers, and whether a Reels or Shorts player is on screen. It does not save what you read or type in other apps. What it learns stays on this phone. bonk only goes online to show Instagram or YouTube when you open them in it.</string>
+    <string name="accessibility_service_description">bonk checks which app is open, how fast you scroll, and the web address in supported browsers. It recognizes short videos and sponsored cards in Instagram and YouTube so it can cover them or close the short-video player when you choose Block. It does not save what you read or type in other apps. What it learns stays on this phone. bonk only goes online to show Instagram or YouTube when you open their websites in bonk.</string>
     <string name="widget_today">Time today</string>
     <string name="widget_today_description">Time in your watched apps, with more detail as you make it bigger</string>
     <string name="widget_question">Check-in</string>
